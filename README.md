@@ -5,7 +5,9 @@ How to set it up from the source code
  Hearth – desktop app for Home Assistant
 One-time setup
 1. Install Node.js (LTS) from https://nodejs.org
-2. In this folder (hearth-desktop), run:   npm install
+2. In this folder (hearth-desktop)
+ Install it
+   npm install
  Run it
     npm start
 Build an installer you can keep
