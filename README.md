@@ -2,7 +2,7 @@ If you want to download the exe file then go to releases
 
 If you want to install from the source code then follow the steps down below
 
-=================================================================================
+==============================================================================
 # Hearth – desktop app for Home Assistant
 
 ## One-time setup
