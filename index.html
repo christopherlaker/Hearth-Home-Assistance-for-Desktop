@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hearth for Home Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#e9eee8;--panel:#f7f9f5;--ink:#1d2b2a;--mute:#5d6e6b;--line:#cfd9d2;--on:#f2b441;--on-ink:#3a2700;--accent:#2f6f68;--bad:#a63a2b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151d1c;--panel:#1e2928;--ink:#e6efec;--mute:#93a6a2;--line:#2f3f3d;--on:#e8a93a;--on-ink:#2a1b00;--accent:#6fc0b6;--bad:#ef8a78;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151d1c;--panel:#1e2928;--ink:#e6efec;--mute:#93a6a2;--line:#2f3f3d;--on:#e8a93a;--on-ink:#2a1b00;--accent:#6fc0b6;--bad:#ef8a78;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.serif{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px}
+.card h1{margin:0 0 6px;font-size:30px}
+.card p{margin:0 0 22px;color:var(--mute)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=password]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.chk{display:flex;gap:8px;align-items:center;margin:16px 0;font-weight:400}
+.chk input{width:auto}
+.primary{width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:var(--panel);font-weight:700}
+.primary:disabled{opacity:.6}
+.err{color:var(--bad);margin-top:12px;min-height:20px}
+/* app */
+.app{display:grid;grid-template-columns:220px 1fr 280px;min-height:100vh}
+aside,.log{background:var(--panel);padding:24px 18px}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column}
+.log{border-left:1px solid var(--line)}
+.brand{font-size:24px;margin:0 0 20px}
+nav{flex:1}
+nav button{display:flex;justify-content:space-between;width:100%;padding:10px 12px;margin-bottom:4px;border:0;background:none;border-radius:8px;text-align:left}
+nav button[aria-current="true"]{background:var(--ink);color:var(--panel)}
+nav small{opacity:.7}
+.conn{font-size:13px;color:var(--mute);margin:12px 0}
+.conn i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px}
+.conn.down i{background:var(--bad)}
+.ghost{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:none;margin-top:6px}
+main{padding:28px 32px;min-width:0}
+h2{font-size:15px;margin:0 0 12px;color:var(--mute);font-weight:600}
+h1.t{font-size:32px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.scenes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.scenes button{padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
+.scenes button:hover{border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;transition:background .2s}
+.tile.on{background:var(--on);color:var(--on-ink);border-color:transparent}
+.tile.off{opacity:.55}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.name{font-weight:700;overflow-wrap:anywhere}
+.room,.state{font-size:13px;opacity:.75}
+.sw{width:44px;height:26px;border-radius:99px;border:0;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--panel);transition:transform .2s}
+.on .sw{background:var(--on-ink)}
+.on .sw::after{transform:translateX(18px);background:var(--on)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.on input[type=range]{accent-color:var(--on-ink)}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg)}
+.stepper b{font-size:26px}
+.log ul{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:9px 0;border-bottom:1px solid var(--line)}
+.log time{display:block;color:var(--mute);font-size:12px}
+.empty{color:var(--mute)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:8px;max-width:90vw}
+@media (max-width:1000px){.app{grid-template-columns:180px 1fr}.log{display:none}}
+@media (max-width:640px){.app{grid-template-columns:1fr}aside{border:0}nav{display:flex;flex-wrap:wrap;gap:4px}nav button{width:auto}main{padding:20px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="card" id="form">
+    <h1 class="serif">Hearth</h1>
+    <p>Sign in to your Home Assistant.</p>
+    <label for="url">Home Assistant address</label>
+    <input type="text" id="url" placeholder="http://homeassistant.local:8123" autocomplete="url" required>
+    <label for="tok">Long-lived access token</label>
+    <input type="password" id="tok" autocomplete="off" required>
+    <div class="hint">In Home Assistant: your profile, Security tab, Long-lived access tokens, Create token.</div>
+    <label class="chk"><input type="checkbox" id="rem" checked> Remember me on this computer</label>
+    <button class="primary" id="go" type="button">Connect</button>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside>
+    <p class="brand serif">Hearth</p>
+    <nav id="rooms" aria-label="Rooms"></nav>
+    <div class="conn" id="conn"><i></i><span></span></div>
+    <button class="ghost" id="theme">Switch theme</button>
+    <button class="ghost" id="out">Sign out</button>
+  </aside>
+  <main>
+    <h1 class="t serif" id="greet"></h1>
+    <p class="sub" id="summary"></p>
+    <div id="sceneWrap"><h2>Scenes</h2><div class="scenes" id="scenes"></div></div>
+    <h2 id="roomTitle"></h2>
+    <div class="grid" id="grid"></div>
+  </main>
+  <section class="log">
+    <h2>Recent activity</h2>
+    <ul id="log"></ul>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+var DOM=["light","switch","fan","input_boolean","lock","cover","climate"];
+var ws,mid=0,cb={},S={},areaName={},entArea={},room="All",logs=[],creds=null,retry=0,timer=null,closing=false,ready=false;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function store(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function toast(t){var el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},4000)}
+function dom(e){return e.split(".")[0]}
+
+function normUrl(u){u=u.trim().replace(/\/+$/,"");if(!/^https?:\/\//i.test(u))u="http://"+u;return u}
+function ask(o){return new Promise(function(res){o.id=++mid;cb[o.id]=res;ws.send(JSON.stringify(o))})}
+function call(d,s,eid,data){ask({type:"call_service",domain:d,service:s,service_data:data||{},target:{entity_id:eid}}).then(function(r){if(!r.success)toast(r.error&&r.error.message||"Home Assistant rejected that action")})}
+
+function connect(c,first){
+  creds=c;closing=false;ready=false;
+  if(location.protocol==="https:"&&/^http:/i.test(c.url)){fail("This page is open over https, so the browser blocks an http address. Download the file and open it from your computer instead.",first);return}
+  var u=c.url.replace(/^http/i,"ws")+"/api/websocket",gotAuth=false;
+  try{ws=new WebSocket(u)}catch(e){fail("The browser blocked the connection ("+e.message+"). If you opened this inside a chat preview, download the file and open it from your computer instead.",first);return}
+  var mine=ws;
+  setTimeout(function(){if(gotAuth||ws!==mine||closing)return;closing=true;try{mine.close()}catch(e){}
+    fail("No response from "+c.url+" after 10 seconds. Check the address and that Home Assistant is reachable from this computer. If you opened this inside a chat preview, download the file and open it from your computer instead.",first)},10000);
+  ws.onmessage=function(ev){
+    var m=JSON.parse(ev.data);
+    if(m.type==="auth_required")ws.send(JSON.stringify({type:"auth",access_token:c.token}));
+    else if(m.type==="auth_ok"){gotAuth=true;retry=0;boot(first)}
+    else if(m.type==="auth_invalid"){closing=true;store("hearth-creds",null);fail("Home Assistant rejected that token. Create a new one and try again.",true)}
+    else if(m.type==="result"&&cb[m.id]){var f=cb[m.id];delete cb[m.id];f(m)}
+    else if(m.type==="event"&&m.event&&m.event.event_type==="state_changed")onChange(m.event.data);
+  };
+  ws.onerror=function(){};
+  ws.onclose=function(){
+    if(closing)return;
+    if(!ready){fail("Couldn't reach "+c.url+". Check the address, that Home Assistant is running, and that you are on the same network.",first);return}
+    status(false);retry++;timer=setTimeout(function(){connect(c,false)},Math.min(30000,1000*retry))
+  };
+}
+function fail(msg,first){
+  $("go").disabled=false;$("go").textContent="Connect";
+  if(first||!ready){$("login").hidden=false;$("app").hidden=true;$("err").textContent=msg}
+}
+function status(up){var c=$("conn");c.className="conn"+(up?"":" down");c.querySelector("span").textContent=up?"Connected to "+creds.url.replace(/^https?:\/\//,""):"Reconnecting…"}
+
+async function boot(first){
+  var st=await ask({type:"get_states"});
+  S={};(st.result||[]).forEach(function(s){S[s.entity_id]=s});
+  var ar=await ask({type:"config/area_registry/list"});
+  var dr=await ask({type:"config/device_registry/list"});
+  var er=await ask({type:"config/entity_registry/list"});
+  areaName={};(ar.result||[]).forEach(function(a){areaName[a.area_id]=a.name});
+  var devArea={};(dr.result||[]).forEach(function(d){devArea[d.id]=d.area_id});
+  entArea={};(er.result||[]).forEach(function(e){var a=e.area_id||devArea[e.device_id];if(a)entArea[e.entity_id]=a});
+  ask({type:"subscribe_events",event_type:"state_changed"});
+  ready=true;$("login").hidden=true;$("app").hidden=false;status(true);render();
+}
+function onChange(d){
+  var n=d.new_state,o=d.old_state;
+  if(!n){delete S[d.entity_id]}else{
+    S[d.entity_id]=n;
+    if(DOM.indexOf(dom(n.entity_id))>-1&&o&&o.state!==n.state&&n.state!=="unavailable"&&o.state!=="unavailable"){
+      logs.unshift({t:(n.attributes.friendly_name||n.entity_id)+" is now "+n.state,at:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});logs=logs.slice(0,15)}
+  }
+  if(!(document.activeElement&&document.activeElement.type==="range"))render();
+}
+
+function roomOf(e){var a=entArea[e];return a&&areaName[a]?areaName[a]:"Unassigned"}
+function active(s){var st=s.state,d=dom(s.entity_id);
+  if(st==="unavailable")return false;
+  if(d==="lock")return st!=="locked";
+  if(d==="cover")return st!=="closed";
+  if(d==="climate")return st!=="off";
+  return st==="on"}
+function stateText(s){var a=s.attributes,d=dom(s.entity_id),st=s.state;
+  if(st==="unavailable")return "Unavailable";
+  if(d==="light")return st==="on"?(a.brightness!=null?"On, "+Math.round(a.brightness/2.55)+"%":"On"):"Off";
+  if(d==="cover")return a.current_position!=null?(a.current_position>0?"Open "+a.current_position+"%":"Closed"):(st.charAt(0).toUpperCase()+st.slice(1));
+  if(d==="climate")return (a.current_temperature!=null?"Now "+a.current_temperature+"°, ":"")+(st==="off"?"Off":st);
+  return st.charAt(0).toUpperCase()+st.slice(1)}
+function tile(s){
+  var a=s.attributes,d=dom(s.entity_id),dis=s.state==="unavailable",ctl="",sw="",e=esc(s.entity_id),nm=esc(a.friendly_name||s.entity_id);
+  if(d==="light"&&(a.supported_color_modes||[]).some(function(m){return m!=="onoff"}))
+    ctl='<input type="range" min="1" max="100" value="'+Math.round((a.brightness||128)/2.55)+'" data-eid="'+e+'" data-kind="bright" aria-label="Brightness for '+nm+'"'+(s.state==="on"?"":" disabled")+'>';
+  if(d==="cover"&&a.current_position!=null)
+    ctl='<input type="range" min="0" max="100" value="'+a.current_position+'" data-eid="'+e+'" data-kind="pos" aria-label="Opening for '+nm+'"'+(dis?" disabled":"")+'>';
+  if(d==="climate"&&a.temperature!=null){
+    ctl='<div class="stepper"><button data-eid="'+e+'" data-step="-1" aria-label="Lower temperature">−</button><b class="serif">'+a.temperature+'°</b><button data-eid="'+e+'" data-step="1" aria-label="Raise temperature">+</button></div>'}
+  sw='<button class="sw" role="switch" aria-checked="'+active(s)+'" aria-label="'+(d==="lock"?"Lock ":"Power ")+nm+'" data-eid="'+e+'" data-toggle="1"'+(dis?" disabled":"")+'></button>';
+  return '<article class="tile'+(active(s)?" on":"")+(dis?" off":"")+'"><div class="top"><div><div class="name">'+nm+'</div><div class="room">'+esc(roomOf(s.entity_id))+'</div></div>'+sw+'</div>'+ctl+'<div class="state">'+esc(stateText(s))+'</div></article>'}
+
+function render(){
+  var h=new Date().getHours();
+  $("greet").textContent=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
+  var all=Object.keys(S).filter(function(e){return DOM.indexOf(dom(e))>-1}).map(function(e){return S[e]});
+  var lit=all.filter(function(s){return dom(s.entity_id)==="light"&&s.state==="on"}).length;
+  var unl=all.filter(function(s){return dom(s.entity_id)==="lock"&&s.state==="unlocked"}).length;
+  var locks=all.filter(function(s){return dom(s.entity_id)==="lock"}).length;
+  $("summary").textContent=lit+(lit===1?" light is":" lights are")+" on."+(locks?(unl?" "+unl+(unl===1?" door is":" doors are")+" unlocked.":" All doors are locked."):"");
+  var names=["All"].concat(all.map(function(s){return roomOf(s.entity_id)}).filter(function(r,i,a){return a.indexOf(r)===i}).sort());
+  if(names.indexOf(room)<0)room="All";
+  $("rooms").innerHTML=names.map(function(r){
+    var c=all.filter(function(s){return (r==="All"||roomOf(s.entity_id)===r)&&active(s)}).length;
+    return '<button data-room="'+esc(r)+'" aria-current="'+(r===room)+'"><span>'+esc(r)+'</span><small>'+c+' active</small></button>'}).join("");
+  $("roomTitle").textContent=room==="All"?"All devices":room;
+  var list=all.filter(function(s){return room==="All"||roomOf(s.entity_id)===room});
+  $("grid").innerHTML=list.length?list.map(tile).join(""):'<p class="empty">No controllable devices here yet.</p>';
+  var sc=Object.keys(S).filter(function(e){return dom(e)==="scene"});
+  $("sceneWrap").hidden=!sc.length;
+  $("scenes").innerHTML=sc.map(function(e){return '<button data-scene="'+esc(e)+'">'+esc(S[e].attributes.friendly_name||e)+'</button>'}).join("");
+  $("log").innerHTML=logs.length?logs.map(function(l){return "<li>"+esc(l.t)+"<time>"+l.at+"</time></li>"}).join(""):'<li class="empty">Changes in your home appear here as they happen.</li>';
+}
+
+$("rooms").onclick=function(e){var b=e.target.closest("button");if(b){room=b.dataset.room;render()}};
+$("scenes").onclick=function(e){var b=e.target.closest("button");if(b)call("scene","turn_on",b.dataset.scene)};
+$("grid").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;var id=b.dataset.eid,s=S[id];if(!s)return;var d=dom(id);
+  if(b.dataset.toggle){
+    if(d==="lock"){if(s.state==="locked"){if(confirm("Unlock "+(s.attributes.friendly_name||id)+"?"))call("lock","unlock",id)}else call("lock","lock",id)}
+    else if(d==="cover")call("cover",s.state==="closed"?"open_cover":"close_cover",id);
+    else if(d==="climate")call("climate",s.state==="off"?"turn_on":"turn_off",id);
+    else call(d,active(s)?"turn_off":"turn_on",id);
+  }else if(b.dataset.step){
+    var a=s.attributes,step=a.target_temp_step||(a.temperature%1?0.5:1),t=Math.round((a.temperature+step*Number(b.dataset.step))*10)/10;
+    if(a.min_temp!=null)t=Math.max(a.min_temp,t);if(a.max_temp!=null)t=Math.min(a.max_temp,t);
+    call("climate","set_temperature",id,{temperature:t});
+  }};
+$("grid").onchange=function(e){var t=e.target,id=t.dataset.eid;if(!id)return;
+  if(t.dataset.kind==="bright")call("light","turn_on",id,{brightness_pct:Number(t.value)});
+  if(t.dataset.kind==="pos")call("cover","set_cover_position",id,{position:Number(t.value)});
+  t.blur()};
+$("grid").oninput=function(e){var st=e.target.closest(".tile");if(st)st.querySelector(".state").textContent=e.target.value+"%"};
+
+function doConnect(){
+  var u=$("url").value.trim(),t=$("tok").value.trim();
+  if(!u||!t){$("err").textContent="Enter your Home Assistant address and token.";return}
+  $("err").textContent="";$("go").disabled=true;$("go").textContent="Connecting…";
+  var c={url:normUrl(u),token:t};
+  if($("rem").checked)store("hearth-creds",JSON.stringify(c));else store("hearth-creds",null);
+  try{connect(c,true)}catch(x){fail("Couldn't start the connection: "+x.message,true)}}
+$("go").onclick=doConnect;
+["url","tok"].forEach(function(i){$(i).onkeydown=function(e){if(e.key==="Enter")doConnect()}});
+$("out").onclick=function(){closing=true;clearTimeout(timer);store("hearth-creds",null);try{ws.close()}catch(e){}
+  ready=false;$("app").hidden=true;$("login").hidden=false;$("tok").value="";$("go").disabled=false;$("go").textContent="Connect"};
+$("theme").onclick=function(){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=dark?"light":"dark";store("hearth-theme",r.dataset.theme)};
+var th=load("hearth-theme");if(th)document.documentElement.dataset.theme=th;
+var saved=load("hearth-creds");
+if(saved){try{var c=JSON.parse(saved);$("url").value=c.url;$("tok").value=c.token;$("go").textContent="Connecting…";connect(c,true)}catch(e){}}
+</script>
+</body>
+</html>

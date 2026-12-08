@@ -1,0 +1,23 @@
+{
+  "name": "hearth",
+  "productName": "Hearth",
+  "version": "1.0.0",
+  "description": "Desktop app for controlling your Home Assistant",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.hearth.homeassistant",
+    "productName": "Hearth",
+    "files": ["main.js", "index.html"],
+    "win": { "target": "nsis" },
+    "mac": { "target": "dmg", "category": "public.app-category.lifestyle" },
+    "linux": { "target": "AppImage", "category": "Utility" }
+  }
+}
